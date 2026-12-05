@@ -174,7 +174,6 @@ export const StudioView: React.FC<StudioViewProps> = ({
 
   return (
     <div className="space-y-5">
-      {/* Generation Mode & Workflow Row */}
       <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200 dark:border-slate-800">
         <div className="flex items-center gap-1 p-1 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
           {MODES.map((m) => (
@@ -227,11 +226,8 @@ export const StudioView: React.FC<StudioViewProps> = ({
         </div>
       </div>
 
-      {/* Main 2-column Studio Workbench */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left: Preview / Canvas + Prompt Dock */}
         <div className="lg:col-span-7 space-y-5">
-          {/* Interactive Viewport */}
           <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-2">
@@ -373,7 +369,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
                       Ready to generate with {activeWorkflow?.name}
                     </p>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
-                      Enter a prompt below or select a preset. Connect a remote ComfyUI instance in Servers for full GPU rendering, or preview locally right now.
+                      Enter a prompt below or select a preset. Connect a remote ComfyUI workstation in Servers for full GPU rendering, or preview locally right now.
                     </p>
                   </div>
                 )}
@@ -388,7 +384,6 @@ export const StudioView: React.FC<StudioViewProps> = ({
             )}
           </div>
 
-          {/* Prompt Editor (hidden only when pure Upscale mode) */}
           {params.mode !== 'upscale' && (
             <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
               <PromptEditor
@@ -404,9 +399,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
           )}
         </div>
 
-        {/* Right: ComfyChair & Local Dream Parameter Inspector */}
         <div className="lg:col-span-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-5">
-          {/* Primary Generate CTA */}
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -434,7 +427,6 @@ export const StudioView: React.FC<StudioViewProps> = ({
             )}
           </div>
 
-          {/* Architecture & Model Selection */}
           {params.mode === 'upscale' ? (
             <div className="space-y-4">
               <div className="space-y-1.5">
@@ -552,7 +544,6 @@ export const StudioView: React.FC<StudioViewProps> = ({
                 )}
               </div>
 
-              {/* Dimensions */}
               <div className="space-y-2 pt-3 border-t border-slate-100 dark:border-slate-800">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-medium text-slate-700 dark:text-slate-300">Dimensions</span>
@@ -578,7 +569,6 @@ export const StudioView: React.FC<StudioViewProps> = ({
                 </div>
               </div>
 
-              {/* Sampling & Seed */}
               <div className="grid grid-cols-2 gap-3 pt-3 border-t border-slate-100 dark:border-slate-800">
                 <label className="space-y-1">
                   <span className="text-xs font-medium text-slate-700 dark:text-slate-300">Sampler</span>
@@ -699,7 +689,6 @@ export const StudioView: React.FC<StudioViewProps> = ({
                 </div>
               )}
 
-              {/* Seed Control */}
               <div className="flex items-center gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
                 <label className="flex-1 flex items-center gap-2">
                   <span className="text-xs font-medium text-slate-700 dark:text-slate-300">Seed</span>
@@ -734,7 +723,6 @@ export const StudioView: React.FC<StudioViewProps> = ({
                 </button>
               </div>
 
-              {/* ComfyChair LoRA Chain (up to 5 LoRAs) */}
               <div className="space-y-2.5 pt-3 border-t border-slate-100 dark:border-slate-800">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-medium text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
@@ -832,7 +820,6 @@ export const StudioView: React.FC<StudioViewProps> = ({
         </div>
       </div>
 
-      {/* Compiled ComfyUI API JSON Modal */}
       {showJsonModal && (
         <div className="fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-4">
           <div className="w-full max-w-3xl rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
@@ -870,7 +857,6 @@ export const StudioView: React.FC<StudioViewProps> = ({
         </div>
       )}
 
-      {/* Gallery Source Picker Modal */}
       {showGalleryPicker && (
         <div className="fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-4">
           <div className="w-full max-w-3xl rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden">

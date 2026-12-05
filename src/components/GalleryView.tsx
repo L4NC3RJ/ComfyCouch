@@ -84,7 +84,6 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* Search, Filter & Batch Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative">
@@ -166,7 +165,6 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
         </div>
       </div>
 
-      {/* Adaptive Media Grid */}
       {filtered.length === 0 ? (
         <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-800 p-12 text-center">
           <p className="text-sm font-medium text-slate-700 dark:text-slate-300">No media items match your filter</p>
@@ -221,11 +219,9 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
         </div>
       )}
 
-      {/* ComfyChair Fullscreen Media Lightbox + Metadata */}
       {activeItem && viewerIndex !== null && (
         <div className="fixed inset-0 z-50 bg-slate-950/90 flex items-center justify-center p-4">
           <div className="w-full max-w-6xl h-[88vh] rounded-xl border border-slate-800 bg-slate-900 text-slate-100 overflow-hidden grid grid-cols-1 lg:grid-cols-12">
-            {/* Image Stage */}
             <div className="lg:col-span-8 relative bg-slate-950 flex items-center justify-center overflow-hidden">
               <img
                 src={activeItem.imageUrl}
@@ -261,7 +257,6 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
               </button>
             </div>
 
-            {/* Metadata & Send-To Actions */}
             <div className="lg:col-span-4 p-5 flex flex-col justify-between border-l border-slate-800 overflow-y-auto">
               <div className="space-y-4">
                 <div className="flex items-center justify-between">

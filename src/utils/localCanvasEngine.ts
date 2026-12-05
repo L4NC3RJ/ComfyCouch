@@ -15,7 +15,6 @@ function applyUnsharpMask(ctx: CanvasRenderingContext2D, width: number, height: 
   const copy = new Uint8ClampedArray(src);
   const factor = Math.min(1.5, Math.max(0.05, amount));
 
-  // 3x3 sharpening kernel
   for (let y = 1; y < height - 1; y++) {
     for (let x = 1; x < width - 1; x++) {
       const idx = (y * width + x) * 4;
@@ -80,7 +79,6 @@ export async function runLocalImg2ImgPreview(
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas 2D context unavailable');
 
-  // Cover crop
   const scale = Math.max(width / img.naturalWidth, height / img.naturalHeight);
   const drawW = img.naturalWidth * scale;
   const drawH = img.naturalHeight * scale;
@@ -91,7 +89,6 @@ export async function runLocalImg2ImgPreview(
   ctx.drawImage(img, dx, dy, drawW, drawH);
   ctx.filter = 'none';
 
-  // Deterministic prompt tint & atmospheric pass for local canvas preview
   const lower = prompt.toLowerCase();
   const warmBias = /warm|sun|amber|gold|tungsten/.test(lower);
   const coolBias = /blue|night|alpine|twilight|indigo|cold/.test(lower);
@@ -127,14 +124,12 @@ export async function runLocalInpaintComposite(
 
   ctx.drawImage(srcImg, 0, 0, width, height);
 
-  // Create masked regeneration patch canvas
   const patchCanvas = document.createElement('canvas');
   patchCanvas.width = width;
   patchCanvas.height = height;
   const pCtx = patchCanvas.getContext('2d');
   if (!pCtx) throw new Error('Patch canvas unavailable');
 
-  // Softened fill + prompt tint inside masked area
   pCtx.filter = `blur(${Math.max(2, Math.round(denoise * 10))}px) brightness(${100 + Math.round(denoise * 12)}%)`;
   pCtx.drawImage(srcImg, 0, 0, width, height);
   pCtx.filter = 'none';
@@ -149,7 +144,6 @@ export async function runLocalInpaintComposite(
   pCtx.fillStyle = accent;
   pCtx.fillRect(0, 0, width, height);
 
-  // Clip patch to mask alpha
   pCtx.globalCompositeOperation = 'destination-in';
   pCtx.drawImage(maskImg, 0, 0, width, height);
 
@@ -170,7 +164,6 @@ export function runLocalTxt2ImgSynthesis(
   const ctx = canvas.getContext('2d');
   if (!ctx) return '';
 
-  // Deterministic pseudo-random helper from seed
   let s = Math.abs(seed) || 1;
   const nextRand = () => {
     s = (s * 1664525 + 1013904223) % 4294967296;
@@ -191,7 +184,6 @@ export function runLocalTxt2ImgSynthesis(
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  // Sculpted geometric light planes
   for (let i = 0; i < 6; i++) {
     ctx.save();
     ctx.globalAlpha = 0.12 + nextRand() * 0.16;
@@ -205,12 +197,11 @@ export function runLocalTxt2ImgSynthesis(
     ctx.restore();
   }
 
-  // Subtle notice indicating local canvas preview mode
   ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
   ctx.fillRect(24, canvas.height - 76, canvas.width - 48, 52);
   ctx.fillStyle = '#e2e8f0';
   ctx.font = '600 13px sans-serif';
-  ctx.fillText('Local Canvas Preview · Connect a ComfyUI server in Servers for full diffusion inference', 40, canvas.height - 45);
+  ctx.fillText('Local Canvas Preview · Connect a ComfyUI workstation in Servers for full diffusion inference', 40, canvas.height - 45);
 
   return canvas.toDataURL('image/png');
 }

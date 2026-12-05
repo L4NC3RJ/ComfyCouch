@@ -1,8 +1,13 @@
 import express, { type Request, type Response } from 'express';
 import path from 'node:path';
 import fs from 'node:fs/promises';
+import net from 'node:net';
+import dns from 'node:dns/promises';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 
+const execFileAsync = promisify(execFile);
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
@@ -21,10 +26,13 @@ interface ServerTarget {
 }
 
 function normalizeServerUrl(rawUrl: string): URL {
-  const trimmed = (rawUrl || '').trim().replace(/\/+$/, '');
+  let trimmed = (rawUrl || '').trim().replace(/\/+$/, '');
+  if (trimmed && !/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(trimmed)) {
+    trimmed = `http://${trimmed}`;
+  }
   const parsed = new URL(trimmed);
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-    throw new Error('Server URL must use http:// or https://');
+    throw new Error('Workstation URL must use http:// or https://');
   }
   return parsed;
 }
@@ -81,6 +89,77 @@ async function proxyJson(
   };
 }
 
+function probeTcpPort(
+  host: string,
+  port: number,
+  timeoutMs = 2200
+): Promise<{ open: boolean; hostResponded: boolean; latencyMs: number | null; code?: string }> {
+  return new Promise((resolve) => {
+    const start = Date.now();
+    const socket = new net.Socket();
+    let settled = false;
+
+    const finish = (result: { open: boolean; hostResponded: boolean; latencyMs: number | null; code?: string }) => {
+      if (settled) return;
+      settled = true;
+      socket.destroy();
+      resolve(result);
+    };
+
+    socket.setTimeout(timeoutMs);
+    socket.once('connect', () => {
+      finish({ open: true, hostResponded: true, latencyMs: Date.now() - start });
+    });
+    socket.once('timeout', () => {
+      finish({ open: false, hostResponded: false, latencyMs: null, code: 'ETIMEDOUT' });
+    });
+    socket.once('error', (err: NodeJS.ErrnoException) => {
+      // ECONNREFUSED means the computer at that IP actively rejected the port (computer is there!)
+      const hostResponded = err.code === 'ECONNREFUSED';
+      finish({
+        open: false,
+        hostResponded,
+        latencyMs: hostResponded ? Date.now() - start : null,
+        code: err.code,
+      });
+    });
+
+    socket.connect(port, host);
+  });
+}
+
+async function pingHostIp(host: string): Promise<{
+  reachable: boolean;
+  resolvedIp: string | null;
+  latencyMs: number | null;
+  method: 'icmp' | 'tcp-probe' | 'dns-fail' | 'none';
+}> {
+  let resolvedIp: string | null = null;
+  if (net.isIP(host)) {
+    resolvedIp = host;
+  } else {
+    try {
+      const lookup = await dns.lookup(host);
+      resolvedIp = lookup.address;
+    } catch {
+      return { reachable: false, resolvedIp: null, latencyMs: null, method: 'dns-fail' };
+    }
+  }
+
+  // Stage 1: ICMP ping check
+  try {
+    const start = Date.now();
+    const { stdout } = await execFileAsync('ping', ['-c', '1', '-W', '2', resolvedIp], { timeout: 3000 });
+    const timeMatch = stdout.match(/time[=<]([\d.]+)\s*ms/i);
+    const latencyMs = timeMatch ? Math.round(parseFloat(timeMatch[1]) * 10) / 10 : Date.now() - start;
+    return { reachable: true, resolvedIp, latencyMs, method: 'icmp' };
+  } catch {
+    // ICMP may be disabled by container capabilities or host firewall; fallback to TCP host reachability probe
+  }
+
+  return { reachable: false, resolvedIp, latencyMs: null, method: 'none' };
+}
+
 app.get('/api/health', (_req: Request, res: Response) => {
   res.json({ status: 'ok', runtime: 'nodejs' });
 });
@@ -91,6 +170,187 @@ app.get('/api/license', async (_req: Request, res: Response) => {
     res.json({ license: content });
   } catch {
     res.json({ license: 'GNU General Public License v3.0 (GPL-3.0)' });
+  }
+});
+
+app.post('/api/comfy/diagnose', async (req: Request, res: Response) => {
+  const { server } = req.body as { server?: ServerTarget };
+  if (!server?.url) {
+    res.status(400).json({
+      host: '',
+      resolvedIp: null,
+      port: 8188,
+      hostReachable: false,
+      pingLatencyMs: null,
+      pingMethod: 'none',
+      portOpen: false,
+      comfyConfigured: false,
+      outcome: 'invalid_url',
+      message: 'Enter a valid IP address, hostname, or ComfyUI URL.',
+    });
+    return;
+  }
+
+  let parsedUrl: URL;
+  try {
+    parsedUrl = normalizeServerUrl(server.url);
+  } catch (err) {
+    res.status(400).json({
+      host: server.url,
+      resolvedIp: null,
+      port: 8188,
+      hostReachable: false,
+      pingLatencyMs: null,
+      pingMethod: 'none',
+      portOpen: false,
+      comfyConfigured: false,
+      outcome: 'invalid_url',
+      message: err instanceof Error ? err.message : 'Invalid workstation URL',
+    });
+    return;
+  }
+
+  const host = parsedUrl.hostname;
+  const port = Number(parsedUrl.port) || (parsedUrl.protocol === 'https:' ? 443 : 80);
+
+  // Stage 1: Ping IP / hostname
+  const ping = await pingHostIp(host);
+  if (ping.method === 'dns-fail') {
+    res.json({
+      host,
+      resolvedIp: null,
+      port,
+      hostReachable: false,
+      pingLatencyMs: null,
+      pingMethod: 'dns-fail',
+      portOpen: false,
+      comfyConfigured: false,
+      outcome: 'host_unreachable',
+      message: `Could not resolve hostname "${host}". Verify the IP address or computer name.`,
+    });
+    return;
+  }
+
+  const targetIp = ping.resolvedIp || host;
+
+  // Stage 2: Test the configured ComfyUI port
+  const targetProbe = await probeTcpPort(targetIp, port, 2500);
+  let hostReachable = ping.reachable || targetProbe.hostResponded;
+  let pingLatencyMs = ping.latencyMs ?? targetProbe.latencyMs;
+  let pingMethod: 'icmp' | 'tcp-probe' | 'none' = ping.reachable
+    ? 'icmp'
+    : targetProbe.hostResponded
+    ? 'tcp-probe'
+    : 'none';
+
+  // If ICMP was blocked and target port timed out, probe common host ports to detect if the computer itself is online
+  if (!hostReachable) {
+    const commonPorts = [22, 445, 80, 443, 3389].filter((p) => p !== port);
+    const probes = await Promise.all(commonPorts.map((p) => probeTcpPort(targetIp, p, 1200)));
+    const respondedProbe = probes.find((p) => p.hostResponded);
+    if (respondedProbe) {
+      hostReachable = true;
+      pingLatencyMs = respondedProbe.latencyMs;
+      pingMethod = 'tcp-probe';
+    }
+  }
+
+  if (!hostReachable) {
+    res.json({
+      host,
+      resolvedIp: ping.resolvedIp,
+      port,
+      hostReachable: false,
+      pingLatencyMs: null,
+      pingMethod,
+      portOpen: false,
+      comfyConfigured: false,
+      outcome: 'host_unreachable',
+      message: `No ping or network response from ${host}${
+        ping.resolvedIp && ping.resolvedIp !== host ? ` (${ping.resolvedIp})` : ''
+      }. Check that the computer is powered on and reachable from this environment.`,
+    });
+    return;
+  }
+
+  if (!targetProbe.open) {
+    res.json({
+      host,
+      resolvedIp: ping.resolvedIp,
+      port,
+      hostReachable: true,
+      pingLatencyMs,
+      pingMethod,
+      portOpen: false,
+      comfyConfigured: false,
+      outcome: 'host_only_port_closed',
+      message: `The computer at ${host} is there, but port ${port} is not responding. ComfyUI might not be installed, configured, set to port ${port}, or simply not turned on.`,
+    });
+    return;
+  }
+
+  // Stage 3: Verify ComfyUI API actually responds on that open port
+  try {
+    const statsResult = await proxyJson(server, 'system_stats', 'GET', undefined, 5000);
+    if (statsResult.status === 401 || statsResult.status === 403) {
+      res.json({
+        host,
+        resolvedIp: ping.resolvedIp,
+        port,
+        hostReachable: true,
+        pingLatencyMs,
+        pingMethod,
+        portOpen: true,
+        comfyConfigured: false,
+        outcome: 'auth_failed',
+        message: `The computer at ${host} and port ${port} responded, but authentication failed (HTTP ${statsResult.status}). Check your credentials or API token.`,
+      });
+      return;
+    }
+
+    const dataObj = statsResult.data as { system?: { comfyui_version?: string } } | null;
+    if (!statsResult.ok || !dataObj || typeof dataObj !== 'object' || !('system' in dataObj)) {
+      res.json({
+        host,
+        resolvedIp: ping.resolvedIp,
+        port,
+        hostReachable: true,
+        pingLatencyMs,
+        pingMethod,
+        portOpen: true,
+        comfyConfigured: false,
+        outcome: 'port_open_not_comfyui',
+        message: `The computer at ${host} is there and port ${port} is open, but it did not respond as ComfyUI. ComfyUI might not be installed or configured on that port.`,
+      });
+      return;
+    }
+
+    res.json({
+      host,
+      resolvedIp: ping.resolvedIp,
+      port,
+      hostReachable: true,
+      pingLatencyMs,
+      pingMethod,
+      portOpen: true,
+      comfyConfigured: true,
+      outcome: 'connected',
+      message: `Computer reachable and ComfyUI ${dataObj.system?.comfyui_version ?? ''} is active on ${host}:${port}.`,
+      stats: statsResult.data,
+    });
+  } catch {
+    res.json({
+      host,
+      resolvedIp: ping.resolvedIp,
+      port,
+      hostReachable: true,
+      pingLatencyMs,
+      pingMethod,
+      portOpen: true,
+      comfyConfigured: false,
+      outcome: 'port_open_not_comfyui',
+      message: `The computer at ${host} is there and port ${port} accepted a connection, but ComfyUI did not respond cleanly over ${parsedUrl.protocol.replace(':', '')}.`,
+    });
   }
 });
 

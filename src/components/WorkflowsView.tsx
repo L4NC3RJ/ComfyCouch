@@ -170,7 +170,6 @@ export const WorkflowsView: React.FC<WorkflowsViewProps> = ({
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-      {/* Left: Workflow List & Toggles */}
       <aside className="lg:col-span-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-4">
         <div className="flex items-center justify-between gap-2">
           <div>
@@ -228,7 +227,6 @@ export const WorkflowsView: React.FC<WorkflowsViewProps> = ({
         </div>
       </aside>
 
-      {/* Right: ComfyChair 4-Mode Workflow Editor */}
       {selectedWorkflow && (
         <section className="lg:col-span-8 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
@@ -272,7 +270,6 @@ export const WorkflowsView: React.FC<WorkflowsViewProps> = ({
             </div>
           </div>
 
-          {/* 4 Editor Mode Tabs from ComfyChair */}
           <div className="flex flex-wrap items-center gap-1 p-1 rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 w-fit">
             {(
               [
@@ -301,7 +298,6 @@ export const WorkflowsView: React.FC<WorkflowsViewProps> = ({
             })}
           </div>
 
-          {/* Mode 1: Read-Only Graph Canvas */}
           {editorMode === 'graph' && (
             <div className="relative overflow-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-4 min-h-[420px]">
               <div className="relative" style={{ width: 1420, height: 520 }}>
@@ -360,7 +356,6 @@ export const WorkflowsView: React.FC<WorkflowsViewProps> = ({
             </div>
           )}
 
-          {/* Mode 2: Node Values Inspector */}
           {editorMode === 'values' && (
             <div className="space-y-3 max-h-[540px] overflow-y-auto pr-1">
               {selectedWorkflow.nodes.map((node) => (
@@ -405,7 +400,6 @@ export const WorkflowsView: React.FC<WorkflowsViewProps> = ({
             </div>
           )}
 
-          {/* Mode 3: Edit Structure (Node Browser + Add/Remove) */}
           {editorMode === 'structure' && (
             <div className="space-y-4">
               <div className="flex flex-wrap items-center gap-2 p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950">
@@ -453,7 +447,6 @@ export const WorkflowsView: React.FC<WorkflowsViewProps> = ({
             </div>
           )}
 
-          {/* Mode 4: Map Fields */}
           {editorMode === 'map' && (
             <div className="space-y-3">
               <div className="flex items-center justify-between">
@@ -540,7 +533,6 @@ export const WorkflowsView: React.FC<WorkflowsViewProps> = ({
         </section>
       )}
 
-      {/* Import ComfyUI API JSON Modal */}
       {showImport && (
         <div className="fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-4">
           <div className="w-full max-w-2xl rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">

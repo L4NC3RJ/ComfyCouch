@@ -32,7 +32,6 @@ export const PromptEditor: React.FC<PromptEditorProps> = ({
   const currentValue = activeTab === 'positive' ? positivePrompt : negativePrompt;
   const setCurrentValue = activeTab === 'positive' ? onPositiveChange : onNegativeChange;
 
-  // Local Dream Tag Autocomplete matching the last comma-separated token
   const { queryToken, suggestions } = useMemo(() => {
     const parts = currentValue.split(',');
     const rawLast = (parts[parts.length - 1] ?? '').trim().toLowerCase().replace(/^[([ ]+/, '');
@@ -52,7 +51,6 @@ export const PromptEditor: React.FC<PromptEditorProps> = ({
     textareaRef.current?.focus();
   };
 
-  // Local Dream Prompt Weight adjustment on current selection or last tag
   const adjustWeight = (delta: number) => {
     const el = textareaRef.current;
     if (!el) return;
@@ -191,7 +189,6 @@ export const PromptEditor: React.FC<PromptEditorProps> = ({
           className="w-full rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 resize-y"
         />
 
-        {/* Local Dream Tag Autocomplete Popover */}
         {queryToken && suggestions.length > 0 && (
           <div className="absolute left-0 right-0 z-20 mt-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-lg overflow-hidden">
             <div className="px-3 py-1.5 border-b border-slate-100 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400 flex items-center justify-between">
@@ -228,7 +225,6 @@ export const PromptEditor: React.FC<PromptEditorProps> = ({
         <span className="font-mono tabular-nums">{currentValue.length} chars</span>
       </div>
 
-      {/* ComfyChair Prompt Library Panel */}
       {showLibrary && (
         <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/70 p-3 space-y-3">
           <div className="flex flex-wrap items-center gap-2">

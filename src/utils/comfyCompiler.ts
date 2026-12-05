@@ -51,7 +51,6 @@ export function compileComfyApiWorkflow(
     }
   }
 
-  // Dynamic LoRA Chain injection (ComfyChair feature: up to 5 LoRAs)
   const activeLoras = params.loras.filter((l) => l.enabled && l.name.trim().length > 0).slice(0, 5);
   if (activeLoras.length > 0 && params.mode !== 'upscale') {
     const modelSourceNode = Object.entries(clonedNodes).find(
@@ -84,7 +83,6 @@ export function compileComfyApiWorkflow(
         currentClipRef = [loraNodeId, 1];
       });
 
-      // Rewire KSampler & CLIPTextEncode nodes to final LoRA chain outputs
       for (const node of Object.values(clonedNodes)) {
         if (node.class_type === 'KSampler' && Array.isArray(node.inputs.model)) {
           node.inputs.model = currentModelRef;
@@ -102,7 +100,6 @@ export function compileComfyApiWorkflow(
 export function parseImportedWorkflowJson(rawJson: string, fallbackName = 'Imported Workflow'): WorkflowTemplate {
   const parsed = JSON.parse(rawJson) as Record<string, unknown>;
 
-  // Case 1: ComfyCouch / ComfyChair native export
   if (parsed && Array.isArray(parsed.nodes) && typeof parsed.name === 'string' && Array.isArray(parsed.mappings)) {
     return {
       ...(parsed as unknown as WorkflowTemplate),
@@ -112,7 +109,6 @@ export function parseImportedWorkflowJson(rawJson: string, fallbackName = 'Impor
     };
   }
 
-  // Case 2: Standard ComfyUI API JSON ({ "3": { class_type, inputs }, ... })
   const nodes: WorkflowNode[] = [];
   const mappings: WorkflowTemplate['mappings'] = [];
   const entries = Object.entries(parsed).filter(

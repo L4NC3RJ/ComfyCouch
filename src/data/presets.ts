@@ -94,7 +94,7 @@ export const DEFAULT_PROMPT_PRESETS: PromptPreset[] = [
 export const INITIAL_GALLERY: GalleryItem[] = [
   {
     id: 'gal-1',
-    imageUrl: '/src/assets/images/sample_architectural_atrium_1796269102988.jpg',
+    imageUrl: '/src/assets/images/sample_architectural_atrium_1796503773140.jpg',
     mode: 'txt2img',
     backend: 'local',
     prompt:
@@ -113,7 +113,7 @@ export const INITIAL_GALLERY: GalleryItem[] = [
   },
   {
     id: 'gal-2',
-    imageUrl: '/src/assets/images/sample_cyber_botanica_1796269103987.jpg',
+    imageUrl: '/src/assets/images/sample_cyber_botanica_1796503772768.jpg',
     mode: 'img2img',
     backend: 'local',
     prompt:
@@ -132,7 +132,7 @@ export const INITIAL_GALLERY: GalleryItem[] = [
   },
   {
     id: 'gal-3',
-    imageUrl: '/src/assets/images/sample_alpine_observatory_1796269104983.jpg',
+    imageUrl: '/src/assets/images/sample_alpine_observatory_1796503773445.jpg',
     mode: 'txt2img',
     backend: 'local',
     prompt:
@@ -151,7 +151,7 @@ export const INITIAL_GALLERY: GalleryItem[] = [
   },
   {
     id: 'gal-4',
-    imageUrl: '/src/assets/images/sample_ceramic_vessel_1796269104859.jpg',
+    imageUrl: '/src/assets/images/sample_ceramic_vessel_1796503773752.jpg',
     mode: 'upscale',
     backend: 'local',
     prompt:

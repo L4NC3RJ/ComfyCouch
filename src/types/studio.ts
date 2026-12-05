@@ -6,6 +6,26 @@ export type ArchitectureMode = 'checkpoint' | 'unet';
 
 export type ExecutionBackend = 'local' | 'comfyui';
 
+export interface WorkstationDiagnosis {
+  host: string;
+  resolvedIp: string | null;
+  port: number;
+  hostReachable: boolean;
+  pingLatencyMs: number | null;
+  pingMethod: 'icmp' | 'tcp-probe' | 'dns-fail' | 'none';
+  portOpen: boolean;
+  comfyConfigured: boolean;
+  outcome:
+    | 'connected'
+    | 'host_only_port_closed'
+    | 'port_open_not_comfyui'
+    | 'auth_failed'
+    | 'host_unreachable'
+    | 'invalid_url';
+  message: string;
+  stats?: ComfySystemStats;
+}
+
 export interface ComfyServerProfile {
   id: string;
   name: string;
@@ -16,8 +36,9 @@ export interface ComfyServerProfile {
   token?: string;
   autoConnect: boolean;
   lastTestedAt?: number;
-  status?: 'connected' | 'unreachable' | 'unknown';
+  status?: 'connected' | 'host_only' | 'unreachable' | 'unknown';
   version?: string;
+  lastDiagnosis?: WorkstationDiagnosis;
 }
 
 export interface ComfySystemStats {
@@ -98,7 +119,7 @@ export interface WorkflowTemplate {
   architecture: ArchitectureMode;
   enabledInStudio: boolean;
   isCustom?: boolean;
-  frameGridStep?: number; // e.g. 4n+1 for Wan 2.2
+  frameGridStep?: number;
   nodes: WorkflowNode[];
   mappings: FieldMapping[];
 }

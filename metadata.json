@@ -1,5 +1,5 @@
 {
   "name": "ComfyCouch",
-  "description": "Imported from L4NC3RJ/ComfyCouch (contains LICENSE; minimal server entry point).",
+  "description": "Unified ComfyUI workstation client and Local Dream diffusion studio with interactive inpainting, tag autocomplete, LoRA chains, and node graph editing.",
   "requestFramePermissions": []
 }

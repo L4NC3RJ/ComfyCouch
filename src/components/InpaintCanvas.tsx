@@ -191,7 +191,6 @@ export const InpaintCanvas: React.FC<InpaintCanvasProps> = ({
 
   return (
     <div className="space-y-3">
-      {/* Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200 dark:border-slate-800">
         <div className="flex items-center gap-1.5">
           <button
@@ -275,7 +274,6 @@ export const InpaintCanvas: React.FC<InpaintCanvasProps> = ({
         </div>
       </div>
 
-      {/* Canvas Viewport */}
       {!sourceImageUrl ? (
         <div className="flex flex-col items-center justify-center min-h-[340px] rounded-lg border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950/60 p-6 text-center">
           <p className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
